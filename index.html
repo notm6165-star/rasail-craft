@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RasailPro — منشئ الرسائل الرسمية (AR / EN / FR)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --border: #334155;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button.primary {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+    button.secondary {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .status-bar {
+      font-size: 0.82rem;
+      color: var(--warn);
+      margin-top: 10px;
+      min-height: 20px;
+    }
+    .result-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.92rem;
+      margin-top: 8px;
+      min-height: 150px;
+      resize: vertical;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag { font-size: 0.82rem; color: var(--accent); font-weight: 600; }
+    .btn-group { display: flex; gap: 6px; }
+    .copy-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.82rem;
+      text-decoration: none;
+    }
+    .copy-btn.copied { border-color: var(--success); color: var(--success); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="ui-title">RasailPro — منشئ الرسائل الرسمية</h1>
+        <p class="subtitle" id="ui-subtitle">مسودات قابلة للتخصيص والتحرير الفوري (عربية / إنجليزية / فرنسية).</p>
+      </div>
+      <button class="secondary" id="btn-share" onclick="shareTool()">مشاركة</button>
+    </header>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="lang" id="lbl-lang">اللغة</label>
+          <select id="lang" onchange="onLanguageChange()"></select>
+        </div>
+        <div>
+          <label for="type" id="lbl-type">نوع الرسالة</label>
+          <select id="type" onchange="generate()"></select>
+        </div>
+        <div>
+          <label for="sender" id="lbl-sender">اسمك</label>
+          <input id="sender" type="text" oninput="persistAndGenerate()" />
+        </div>
+        <div>
+          <label for="recipient" id="lbl-recipient">الجهة أو المرسل إليه</label>
+          <input id="recipient" type="text" oninput="persistAndGenerate()" />
+        </div>
+        <div>
+          <label for="highlight" id="lbl-highlight">نقطة قوة أو سياق سريع (اختياري)</label>
+          <input id="highlight" type="text" oninput="generate()" />
+        </div>
+        <div>
+          <label for="attachment" id="lbl-attachment">مرفق أو رابط (اختياري)</label>
+          <input id="attachment" type="text" oninput="generate()" />
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="topic" id="lbl-topic">الهدف باختصار</label>
+        <input id="topic" type="text" oninput="generate()" />
+        <div class="chips" id="quick-chips"></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="btn-generate" onclick="generate()">توليد الصياغات الثلاث</button>
+        <button class="secondary" id="btn-demo" onclick="fillDemo()">جرّب بمثال</button>
+      </div>
+      <div class="status-bar" id="status-bar"></div>
+    </div>
+
+    <div id="outputs"></div>
+  </div>
+
+  <script>
+    // لإضافة لغة جديدة مستقبلاً (مثل 'es' أو 'de')، أضف كائناً جديداً هنا بنفس المفاتيح
+    const LANGUAGES = {
+      ar: {
+        name: "العربية",
+        dir: "rtl",
+        ui: {
+          title: "RasailPro — منشئ الرسائل الرسمية",
+          subtitle: "مسودات مخصصة وقابلة للتعديل الفوري قبل الإرسال.",
+          share: "مشاركة",
+          lang: "اللغة",
+          type: "نوع الرسالة",
+          sender: "اسمك",
+          recipient: "الجهة أو المرسل إليه",
+          highlight: "نقطة قوة أو سياق سريع (اختياري)",
+          attachment: "مرفق أو رابط (اختياري)",
+          topic: "الهدف باختصار",
+          generate: "توليد الصياغات الثلاث",
+          demo: "جرّب بمثال",
+          copy: "نسخ",
+          mail: "فتح البريد",
+          placeholders: {
+            sender: "مثال: كريم بن علي",
+            recipient: "مثال: إدارة الموارد البشرية",
+            highlight: "مثال: خبرة في HTML/JS والعمل عن بعد",
+            attachment: "مثال: رابط معرض الأعمال أو CV",
+            topic: "مثال: التقديم على تربص ميداني"
+          },
+          demoData: {
+            sender: "أمين بن صالح",
+            recipient: "إدارة الموارد البشرية",
+            highlight: "إلمام عملي بتطوير الويب وتوثيق المشاريع",
+            attachment: "https://github.com/username",
+            topic: "التقديم على تربص ميداني في تطوير الويب"
+          },
+          warnings: {
+            missingTopic: "تنبيه: اكتب الهدف أو اختر سيناريو سريعاً لتقليل الطابع العام للرسالة.",
+            ready: "جاهز للتحرير والنسخ — راجع الأسماء والروابط قبل الإرسال."
+          },
+          tones: { formal: "رسمية", short: "مختصرة", polite: "ودودة" },
+          types: {
+            job: "طلب عمل / تدريب",
+            inquiry: "طلب استفسار / معلومات",
+            apology: "اعتذار / تأجيل موعد",
+            thanks: "شكر وتقدير"
+          },
+          chips: [
+            "التقديم على تربص ميداني",
+            "طلب شهادة عمل أو تسجيل",
+            "متابعة ملف أو طلب سابق",
+            "طلب تأجيل موعد مقابلة"
+          ],
+          notePrefix: "ملاحظة/مرفق",
+          contextPrefix: "سياق إضافي"
+        },
+        templates: {
+          job: {
+            formal: (s, r, t, h, a) => `الموضوع: طلب ترشح — ${t}\n\nالسادة/ ${r} المحترمين،\nتحية طيبة وبعد،\nأتقدم إلى سيادتكم بطلب الترشح بخصوص: ${t}.${h ? `\n${h}` : ""}${a ? `\nالرابط/المرفق: ${a}` : ""}\nأنا على أتم الاستعداد لأي مقابلة أو توضيح إضافي.\n\nوتفضلوا بقبول فائق الاحترام،\n${s}`,
+            short: (s, r, t, h, a) => `إلى ${r}،\nأكتب بخصوص ${t}.${h ? ` ${h}.` : ""}${a ? ` (${a})` : ""}\nتحياتي،\n${s}`,
+            polite: (s, r, t, h, a) => `مرحباً ${r}،\nأرجو التكرم بالاطلاع على طلبي المتعلق بـ ${t}.${h ? ` أضيف أنني أتمتع بـ ${h}.` : ""}${a ? `\nيمكنكم الاطلاع هنا: ${a}` : ""}\nمع أطيب التحيات،\n${s}`
+          },
+          inquiry: {
+            formal: (s, r, t, h, a) => `الموضوع: استفسار بخصوص ${t}\n\nالسادة/ ${r}،\nنرجو منكم إفادتنا بالتفاصيل والشروط المتعلقة بـ: ${t}.${h ? `\n${h}` : ""}${a ? `\nالمرجع: ${a}` : ""}\n\nشكراً لتعاونكم،\n${s}`,
+            short: (s, r, t, h, a) => `تحية لـ ${r}،\nهل يمكن تزويدي بمعلومات مختصرة حول ${t}؟${a ? ` (${a})` : ""}\n${s}`,
+            polite: (s, r, t, h, a) => `أهلاً ${r}،\nأود الاستفسار بلطف عن ${t} متى أمكن ذلك.${h ? ` ${h}.` : ""}\nشكراً مقدماً،\n${s}`
+          },
+          apology: {
+            formal: (s, r, t, h, a) => `الموضوع: اعتذار بخصوص ${t}\n\nالسادة/ ${r}،\nأعتذر عن أي إزعاج ناتج عن ${t}، وأقترح التنسيق لتحديد موعد بديل يناسبكم.${h ? `\n${h}` : ""}${a ? `\nالمرجع: ${a}` : ""}\n\nمع الاحترام،\n${s}`,
+            short: (s, r, t, h, a) => `إلى ${r}،\nأعتذر بشدة عن ${t}. سأكون ممتناً لإعادة الجدولة.\n${s}`,
+            polite: (s, r, t, h, a) => `مرحباً ${r}،\nأعتذر منكم على ${t}، وأشكركم على تفهمكم.${h ? ` ${h}.` : ""}\nتحياتي،\n${s}`
+          },
+          thanks: {
+            formal: (s, r, t, h, a) => `الموضوع: شكر وتقدير — ${t}\n\nالسادة/ ${r}،\nأتقدم بجزيل الشكر على تعاونكم ودعمكم فيما يخص ${t}.${h ? `\n${h}` : ""}${a ? `\nالرابط: ${a}` : ""}\n\nمع فائق التقدير،\n${s}`,
+            short: (s, r, t, h, a) => `شكراً ${r} على ${t}. تقديري الكبير.\n${s}`,
+            polite: (s, r, t, h, a) => `أهلاً ${r}،\nأردت شكركم بصدق على ${t}، كان لذلك أثر كبير.\nتحياتي،\n${s}`
+          }
+        }
+      },
+      en: {
+        name: "English",
+        dir: "ltr",
+        ui: {
+          title: "RasailPro — Official Message Builder",
+          subtitle: "Customizable drafts with inline editing before sending.",
+          share: "Share",
+          lang: "Language",
+          type: "Message Type",
+          sender: "Your Name",
+          recipient: "Recipient / Organization",
+          highlight: "Key Strength / Context (Optional)",
+          attachment: "Link / Attachment (Optional)",
+          topic: "Main Purpose",
+          generate: "Generate 3 Drafts",
+          demo: "Try Demo",
+          copy: "Copy",
+          mail: "Open Mail",
+          placeholders: {
+            sender: "e.g., Karim Benali",
+            recipient: "e.g., HR Department",
+            highlight: "e.g., Hands-on HTML/JS & remote work",
+            attachment: "e.g., Portfolio link or CV URL",
+            topic: "e.g., Frontend internship application"
+          },
+          demoData: {
+            sender: "Amine Bensalah",
+            recipient: "HR Department",
+            highlight: "Practical web development & clean documentation",
+            attachment: "https://github.com/username",
+            topic: "Applying for a web development internship"
+          },
+          warnings: {
+            missingTopic: "Tip: Add a purpose or pick a quick chip to avoid generic phrasing.",
+            ready: "Ready to edit and copy — double-check names and links before sending."
+          },
+          tones: { formal: "Formal", short: "Short", polite: "Friendly" },
+          types: {
+            job: "Job / Internship Application",
+            inquiry: "Information Inquiry",
+            apology: "Apology / Rescheduling",
+            thanks: "Thank You"
+          },
+          chips: [
+            "Internship application",
+            "Requesting a certificate",
+            "Following up on a request",
+            "Rescheduling an interview"
+          ]
+        },
+        templates: {
+          job: {
+            formal: (s, r, t, h, a) => `Subject: Application — ${t}\n\nDear ${r},\nI am writing regarding: ${t}.${h ? `\nKey highlight: ${h}.` : ""}${a ? `\nLink/Attachment: ${a}` : ""}\nI welcome the chance to discuss how I can contribute.\n\nSincerely,\n${s}`,
+            short: (s, r, t, h, a) => `Hi ${r},\nReaching out about ${t}.${h ? ` ${h}.` : ""}${a ? ` (${a})` : ""}\nBest,\n${s}`,
+            polite: (s, r, t, h, a) => `Hello ${r},\nI would love to apply for ${t}.${h ? ` I bring ${h}.` : ""}${a ? `\nReference: ${a}` : ""}\nWarm regards,\n${s}`
+          },
+          inquiry: {
+            formal: (s, r, t, h, a) => `Subject: Inquiry Regarding ${t}\n\nDear ${r},\nCould you share details and requirements for: ${t}?${h ? `\nContext: ${h}.` : ""}${a ? `\nRef: ${a}` : ""}\n\nThank you,\n${s}`,
+            short: (s, r, t, h, a) => `Hi ${r},\nQuick question on ${t}?${a ? ` (${a})` : ""}\nThanks,\n${s}`,
+            polite: (s, r, t, h, a) => `Hello ${r},\nWhenever convenient, could you share info about ${t}?${h ? ` ${h}.` : ""}\n${s}`
+          },
+          apology: {
+            formal: (s, r, t, h, a) => `Subject: Apology Regarding ${t}\n\nDear ${r},\nPlease accept my apologies for ${t}.${h ? ` ${h}.` : ""}\n\nKind regards,\n${s}`,
+            short: (s, r, t, h, a) => `Hi ${r},\nSorry for ${t}. Happy to reschedule.\n${s}`,
+            polite: (s, r, t, h, a) => `Hello ${r},\nApologies for ${t}, and thanks for understanding.\nBest,\n${s}`
+          },
+          thanks: {
+            formal: (s, r, t, h, a) => `Subject: Thank You — ${t}\n\nDear ${r},\nThank you for your support regarding ${t}.${h ? ` ${h}.` : ""}\n\nBest regards,\n${s}`,
+            short: (s, r, t, h, a) => `Thanks ${r} for ${t}.\n${s}`,
+            polite: (s, r, t, h, a) => `Hello ${r},\nAppreciated your help with ${t}.\nWarmly,\n${s}`
+          }
+        }
+      },
+      fr: {
+        name: "Français",
+        dir: "ltr",
+        ui: {
+          title: "RasailPro — Générateur de Messages Officiels",
+          subtitle: "Brouillons personnalisables et modifiables avant envoi.",
+          share: "Partager",
+          lang: "Langue",
+          type: "Type de message",
+          sender: "Votre nom",
+          recipient: "Destinataire / Organisation",
+          highlight: "Point fort / Contexte (Optionnel)",
+          attachment: "Lien / Pièce jointe (Optionnel)",
+          topic: "Objet / Objectif",
+          generate: "Générer les 3 versions",
+          demo: "Essayer un exemple",
+          copy: "Copier",
+          mail: "Ouvrir Mail",
+          placeholders: {
+            sender: "Ex. : Karim Benali",
+            recipient: "Ex. : Service RH",
+            highlight: "Ex. : HTML/JS et télétravail",
+            attachment: "Ex. : Lien portfolio ou CV",
+            topic: "Ex. : Candidature pour un stage"
+          },
+          demoData: {
+            sender: "Amine Bensalah",
+            recipient: "Service des Ressources Humaines",
+            highlight: "Développement web et documentation claire",
+            attachment: "https://github.com/username",
+            topic: "Candidature pour un stage en développement web"
+          },
+          warnings: {
+            missingTopic: "Conseil : précisez l'objet ou choisissez un raccourci pour éviter un texte générique.",
+            ready: "Prêt à modifier et copier — vérifiez les noms et liens avant envoi."
+          },
+          tones: { formal: "Formelle", short: "Courte", polite: "Cordiale" },
+          types: {
+            job: "Candidature / Stage",
+            inquiry: "Demande d'information",
+            apology: "Excuses / Report",
+            thanks: "Remerciements"
+          },
+          chips: [
+            "Candidature pour un stage",
+            "Demande d'attestation",
+            "Relance d'un dossier",
+            "Report d'un entretien"
+          ]
+        },
+        templates: {
+          job: {
+            formal: (s, r, t, h, a) => `Objet : Candidature — ${t}\n\nMadame, Monsieur (${r}),\nJe vous adresse ma candidature concernant : ${t}.${h ? `\nAtout : ${h}.` : ""}${a ? `\nLien/Pièce : ${a}` : ""}\nJe reste disponible pour un entretien.\n\nCordialement,\n${s}`,
+            short: (s, r, t, h, a) => `Bonjour ${r},\nAu sujet de ${t}.${h ? ` ${h}.` : ""}${a ? ` (${a})` : ""}\nBien à vous,\n${s}`,
+            polite: (s, r, t, h, a) => `Bonjour ${r},\nJe souhaite postuler pour ${t}.${h ? ` ${h}.` : ""}${a ? `\nLien : ${a}` : ""}\nCordialement,\n${s}`
+          },
+          inquiry: {
+            formal: (s, r, t, h, a) => `Objet : Demande d'information — ${t}\n\nBonjour ${r},\nPourriez-vous me communiquer les détails concernant : ${t} ?${h ? `\nContexte : ${h}.` : ""}${a ? `\nRéf : ${a}` : ""}\n\nCordialement,\n${s}`,
+            short: (s, r, t, h, a) => `Bonjour ${r},\nDes précisions sur ${t} ?${a ? ` (${a})` : ""}\nMerci,\n${s}`,
+            polite: (s, r, t, h, a) => `Bonjour ${r},\nMerci d'avance pour votre retour sur ${t}.${h ? ` ${h}.` : ""}\n${s}`
+          },
+          apology: {
+            formal: (s, r, t, h, a) => `Objet : Excuses — ${t}\n\nBonjour ${r},\nVeuillez m'excuser pour ${t}.${h ? ` ${h}.` : ""}\n\nCordialement,\n${s}`,
+            short: (s, r, t, h, a) => `Bonjour ${r},\nDésolé pour ${t}. Disponible pour reporter.\n${s}`,
+            polite: (s, r, t, h, a) => `Bonjour ${r},\nToutes mes excuses pour ${t}, merci pour votre compréhension.\n${s}`
+          },
+          thanks: {
+            formal: (s, r, t, h, a) => `Objet : Remerciements — ${t}\n\nBonjour ${r},\nJe vous remercie sincèrement pour votre aide concernant ${t}.${h ? ` ${h}.` : ""}\n\nCordialement,\n${s}`,
+            short: (s, r, t, h, a) => `Merci ${r} pour ${t}.\n${s}`,
+            polite: (s, r, t, h, a) => `Bonjour ${r},\nGrand merci pour ${t}.\nBien à vous,\n${s}`
+          }
+        }
+      }
+    };
+
+    const langSelect = document.getElementById("lang");
+    const typeSelect = document.getElementById("type");
+
+    function initLanguages() {
+      langSelect.innerHTML = Object.entries(LANGUAGES)
+        .map(([code, data]) => `<option value="${code}">${data.name}</option>`)
+        .join("");
+      const savedLang = localStorage.getItem("rasail_lang");
+      if (savedLang && LANGUAGES[savedLang]) langSelect.value = savedLang;
+      const savedSender = localStorage.getItem("rasail_sender");
+      if (savedSender) document.getElementById("sender").value = savedSender;
+      onLanguageChange();
+    }
+
+    function onLanguageChange() {
+      const code = langSelect.value || "ar";
+      localStorage.setItem("rasail_lang", code);
+      const pack = LANGUAGES[code];
+      const currentType = typeSelect.value || "job";
+
+      document.documentElement.lang = code;
+      document.documentElement.dir = pack.dir;
+
+      document.getElementById("ui-title").textContent = pack.ui.title;
+      document.getElementById("ui-subtitle").textContent = pack.ui.subtitle;
+      document.getElementById("btn-share").textContent = pack.ui.share;
+      document.getElementById("lbl-lang").textContent = pack.ui.lang;
+      document.getElementById("lbl-type").textContent = pack.ui.type;
+      document.getElementById("lbl-sender").textContent = pack.ui.sender;
+      document.getElementById("lbl-recipient").textContent = pack.ui.recipient;
+      document.getElementById("lbl-highlight").textContent = pack.ui.highlight;
+      document.getElementById("lbl-attachment").textContent = pack.ui.attachment;
+      document.getElementById("lbl-topic").textContent = pack.ui.topic;
+      document.getElementById("btn-generate").textContent = pack.ui.generate;
+      document.getElementById("btn-demo").textContent = pack.ui.demo;
+
+      document.getElementById("sender").placeholder = pack.ui.placeholders.sender;
+      document.getElementById("recipient").placeholder = pack.ui.placeholders.recipient;
+      document.getElementById("highlight").placeholder = pack.ui.placeholders.highlight;
+      document.getElementById("attachment").placeholder = pack.ui.placeholders.attachment;
+      document.getElementById("topic").placeholder = pack.ui.placeholders.topic;
+
+      typeSelect.innerHTML = Object.entries(pack.ui.types)
+        .map(([key, label]) => `<option value="${key}">${label}</option>`)
+        .join("");
+      if (pack.ui.types[currentType]) typeSelect.value = currentType;
+
+      document.getElementById("quick-chips").innerHTML = pack.ui.chips
+        .map(text => `<span class="chip" onclick="setTopic('${escapeAttr(text)}')">${escapeHtml(text)}</span>`)
+        .join("");
+
+      generate();
+    }
+
+    function persistAndGenerate() {
+      localStorage.setItem("rasail_sender", document.getElementById("sender").value.trim());
+      generate();
+    }
+
+    function setTopic(text) {
+      document.getElementById("topic").value = text;
+      generate();
+    }
+
+    function fillDemo() {
+      const pack = LANGUAGES[langSelect.value || "ar"];
+      document.getElementById("sender").value = pack.ui.demoData.sender;
+      document.getElementById("recipient").value = pack.ui.demoData.recipient;
+      document.getElementById("highlight").value = pack.ui.demoData.highlight;
+      document.getElementById("attachment").value = pack.ui.demoData.attachment;
+      document.getElementById("topic").value = pack.ui.demoData.topic;
+      persistAndGenerate();
+    }
+
+    function generate() {
+      const code = langSelect.value || "ar";
+      const pack = LANGUAGES[code];
+      const type = typeSelect.value || "job";
+
+      const rawTopic = document.getElementById("topic").value.trim();
+      const sender = document.getElementById("sender").value.trim() || pack.ui.sender;
+      const recipient = document.getElementById("recipient").value.trim() || pack.ui.recipient;
+      const highlight = document.getElementById("highlight").value.trim();
+      const attachment = document.getElementById("attachment").value.trim();
+      const topic = rawTopic || pack.ui.topic;
+
+      const statusEl = document.getElementById("status-bar");
+      statusEl.textContent = rawTopic ? pack.ui.warnings.ready : pack.ui.warnings.missingTopic;
+      statusEl.style.color = rawTopic ? "var(--success)" : "var(--warn)";
+
+      const tpls = pack.templates[type];
+      const entries = [
+        [pack.ui.tones.formal, tpls.formal],
+        [pack.ui.tones.short, tpls.short],
+        [pack.ui.tones.polite, tpls.polite]
+      ];
+
+      document.getElementById("outputs").innerHTML = entries.map(([label, fn], idx) => {
+        const bodyText = fn(sender, recipient, topic, highlight, attachment);
+        const mailHref = `mailto:?subject=${encodeURIComponent(topic)}&body=${encodeURIComponent(bodyText)}`;
+        return `
+          <div class="card" dir="${pack.dir}">
+            <div class="result-header">
+              <span class="tag">${label}</span>
+              <div class="btn-group">
+                <a class="copy-btn" href="${mailHref}">${pack.ui.mail}</a>
+                <button class="copy-btn" onclick="copyText(this, ${idx})">${pack.ui.copy}</button>
+              </div>
+            </div>
+            <textarea class="result-box" id="box-${idx}">${escapeHtml(bodyText)}</textarea>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function escapeAttr(str) {
+      return str.replace(/'/g, "\\'");
+    }
+
+    function copyText(btn, idx) {
+      const text = document.getElementById(`box-${idx}`).value;
+      navigator.clipboard?.writeText(text);
+      const old = btn.innerText;
+      btn.innerText = "✓";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.innerText = old; btn.classList.remove("copied"); }, 1400);
+    }
+
+    function shareTool() {
+      const pack = LANGUAGES[langSelect.value || "ar"];
+      if (navigator.share) {
+        navigator.share({ title: pack.ui.title, text: pack.ui.subtitle, url: window.location.href });
+      } else {
+        navigator.clipboard?.writeText(window.location.href);
+      }
+    }
+
+    initLanguages();
+  </script>
+</body>
+</html>
